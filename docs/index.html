@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>GST Export Refund Reconciler (6A/RFD-01) · Open MSME</title>
+<meta name="description" content="A free, local tool for Indian exporters that reconciles export invoices against GSTR-1 Table 6A and ICEGATE shipping-bill data, pinpoints the exact mismatch blocking each IGST refund, and tracks RFD-01 claims to payment.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Export Refund Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Exports · GST refunds · India</p>
+    <h1>GST export refund reconciler (Table 6A / RFD-01)</h1>
+    <p class="lede">An IGST refund on exports moves only when three records agree: your invoice, the row in GSTR-1 Table 6A, and the shipping bill on ICEGATE. When the invoice number, a date, the port or the shipping-bill number differ by one character, the refund sits for months and nobody tells you which field is wrong. This tool ties the three together, names the exact mismatch on each invoice and where to fix it, and tracks each RFD-01 claim for unutilised ITC from filing to payment.</p>
+    <div class="who">
+      <span class="pill">Exporters claiming IGST refunds or unutilised-ITC refunds</span>
+      <span class="pill reg">IGST Act s.16 · CGST Act s.54, s.56 · CGST rules 89–92, 96 · GSTR-1 Table 6A</span>
+      <span class="pill">One jar, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>Loads the three sources.</strong> Paste or choose a CSV for your invoice register, for Table 6A as filed, and for the shipping bills downloaded from ICEGATE. Column headings are matched loosely, so the GSTR-1 offline tool's headings, an ICEGATE download and a home-made register all work. Dates in <code>2026-10-05</code>, <code>05-10-2026</code> and <code>05-Oct-2026</code> are all read, and the portal's <code>102026</code> return period becomes <code>2026-10</code>. One bad line refuses the whole file and names the line.</p>
+
+    <p><strong>Ties each invoice together the way ICEGATE does.</strong> A Table 6A row is matched to its shipping bill by port code and shipping-bill number; failing that, by invoice number. A pair that only matches when punctuation and leading zeros are ignored (<code>EXP/102/26-27</code> against <code>EXP-102-26-27</code>) is still tied together — and reported as a blocker, because ICEGATE compares the invoice number as text.</p>
+
+    <p><strong>Names the blocker and the fix.</strong> For every invoice it lists, side by side, what the register, Table 6A and the shipping bill say, highlights the cells that differ, and gives each finding with what to do and where: amend Table 6A through Table 9A of a later GSTR-1, or correct the shipping bill with Customs.</p>
+
+    <p><strong>Checks GSTR-3B against Table 6A.</strong> Enter the IGST in GSTR-3B Table 3.1(b) for each month. If it is less than the IGST on export invoices in Table 6A, every IGST-paid export of that month is flagged.</p>
+
+    <p><strong>Tracks RFD-01 claims.</strong> For exports under LUT, a claim pulls in the WOPAY invoices of its months, checks the amount against the rule 89(4) formula, works out the last date to file from the relevant date, and — as you record each step from the portal (RFD-02, RFD-03, RFD-04, RFD-08, RFD-09, RFD-06, RFD-05) — the date each next step is due, what is outstanding, and the interest running under section 56 once the final order is late.</p>
+
+    <h2>Who it's for</h2>
+    <p>Exporters of goods — and their accountants — who export on payment of IGST and wait for the refund through the shipping bill, or export under LUT and claim the accumulated input tax credit in RFD-01. Useful for anyone who has received an ICEGATE response saying the invoice or shipping bill "does not match" and needs to find which of fifty invoices it means.</p>
+
+    <h2>The rules it implements</h2>
+    <div class="tablewrap">
+    <table class="breakdown">
+      <tr><td><strong>Rule</strong></td><td><strong>What the tool does with it</strong></td></tr>
+      <tr><td>IGST Act 2017, section 16 (zero-rated supply)</td><td>The two routes: export on payment of IGST and claim it back, or export under bond / LUT and claim unutilised ITC. Shown as WPAY / WOPAY.</td></tr>
+      <tr><td>CGST Rules, rule 96</td><td>The shipping bill is the refund application for IGST paid on exported goods, once the export general manifest is filed and the returns are filed. Missing EGM is a blocker on WPAY invoices.</td></tr>
+      <tr><td>GSTR-1 Table 6A / Table 9A</td><td>Export invoices with port code, shipping-bill number and date; amendments go through Table 9A. Every mismatch fix that is on your side points to Table 9A.</td></tr>
+      <tr><td>GSTR-3B Table 3.1(b)</td><td>Outward zero-rated supplies. IGST there below the Table 6A total blocks the month.</td></tr>
+      <tr><td>CGST Rules, rule 46(b)</td><td>Invoice serial number of at most sixteen characters (letters, digits, <code>-</code> and <code>/</code>). Warned on, because a number the shipping bill cannot carry will never match.</td></tr>
+      <tr><td>CGST Rules, rule 89 and 89(4); form RFD-01</td><td>Refund of ITC on zero-rated supplies without payment of tax: (zero-rated turnover of goods + services) × Net ITC ÷ adjusted total turnover, rounded down to the paisa. A claim above it is a blocker.</td></tr>
+      <tr><td>CGST Act, section 54(1)</td><td>Time limit to file from the relevant date — 2 years by default, editable. For goods by sea or air the relevant date is when the vessel or aircraft left India; the tool takes the EGM date (else the shipping-bill date) unless you enter it.</td></tr>
+      <tr><td>CGST Rules, rules 90–92; s.54(6), s.54(7)</td><td>Acknowledgement (RFD-02) or deficiency memo (RFD-03) within 15 days, provisional order (RFD-04) of 90% within 7 days of acknowledgement, final order (RFD-06) within 60 days. All editable.</td></tr>
+      <tr><td>CGST Act, section 56</td><td>Interest on a refund not paid within 60 days, at 6% a year by default (editable), from the day after the 60 days to the date of payment.</td></tr>
+    </table>
+    </div>
+    <p>Every number in the last four rows is a setting labelled <em>check current rules</em>: notifications change them. The tool does not cite ICEGATE response codes; it says in words which field differs.</p>
+
+    <h2>Worked example</h2>
+    <p>The samples bundled with the tool are seven export invoices from October 2026: four with IGST paid, three under LUT. GSTR-3B Table 3.1(b) shows ₹4,41,900.00 of IGST, exactly the Table 6A total.</p>
+    <pre>Blocked invoices 4 · IGST held up ₹2,61,900.00 · IGST clear to flow ₹1,80,000.00
+
+EXP/101/26-27  WPAY   Ready
+EXP/102/26-27  WPAY   BLOCKER invoice number differs: Table 6A has 'EXP/102/26-27',
+                      the shipping bill has 'EXP-102-26-27' — the same invoice
+                      typed differently. Amend Table 6A through Table 9A.
+EXP/103/26-27  WPAY   BLOCKER shipping-bill date differs: Table 6A 2026-10-09,
+                      shipping bill 2026-10-08.
+EXP/104/26-27  WPAY   BLOCKER no export general manifest for INNSA1/4513377.
+EXP/105/26-27  WOPAY  Ready
+EXP/106/26-27  WOPAY  BLOCKER not reported in GSTR-1 Table 6A.
+EXP/107/26-27  WOPAY  warning invoice value differs: ₹5,40,000.00 vs ₹5,52,300.00</pre>
+    <p>The RFD-01 claim for October picks up the three LUT invoices: zero-rated goods turnover ₹15,00,000.00. With Net ITC ₹2,40,000.00 and adjusted total turnover ₹40,00,000.00 the rule 89(4) ceiling is ₹15,00,000 × 2,40,000 ÷ 40,00,000 = <strong>₹90,000.00</strong>. The relevant date is the earliest EGM date, 20 October 2026, so the last date to file is 20 October 2028. Filed on 2 November, the acknowledgement is due by 17 November and the final order by 1 January 2027; a ₹7,000.00 balance paid on 15 March 2027 is 73 days late and earns ₹84.00 interest at 6%.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gst-export-refund-reconciler-6a-rfd
+cd gst-export-refund-reconciler-6a-rfd
+mvn -q package
+java -jar target/gst-export-refund-reconciler-6a-rfd.jar
+
+# choose a different port or data file
+java -jar target/gst-export-refund-reconciler-6a-rfd.jar -addr 127.0.0.1:8179 -data ~/export-refunds.json
+
+# run the tests
+mvn -q test</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code> and press <em>Use sample</em> then <em>Load</em> on each of the three cards to see the worked example. It binds to the loopback address, so it is not reachable from your network unless you change <code>-addr</code>.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown in the interface. Amounts are whole paise; nothing is computed with binary floating point. Writes are atomic with owner-only permissions, and a refused change is rolled back. The tool makes no outbound network call of any kind: it does not log in to the GST portal or ICEGATE, has no telemetry and loads no third-party script or font.</p>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p>A reconciliation and follow-up aid, not tax advice and not a filing tool. It compares what you load; it cannot see what ICEGATE or GSTN actually hold. It does not file GSTR-1 amendments, RFD-01 or anything else, and does not read ICEGATE response codes. It does not cover SEZ supplies, deemed exports, refunds of export duty or drawback, inverted-duty refunds, the 1.5 × domestic-value cap on zero-rated turnover in rule 89(4), or appeals. Interest is simple interest at the rate you set on amounts paid after the final-order due date; interest at other rates (for example after an appeal) is not modelled.</p>
+      <p>Time limits, the provisional share and the interest rate are defaults as this tool was written — check current rules and change them in Settings if they differ.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

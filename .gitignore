@@ -1,0 +1,7 @@
+target/
+*-data.json
+*.tmp
+.tmp/
+.idea/
+*.iml
+.DS_Store

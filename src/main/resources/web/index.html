@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>GST Export Refund Reconciler (6A/RFD-01) · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Export Refund Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your data is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Exports · GST refunds · India</p>
+    <h1>GST export refund reconciler</h1>
+    <p class="lede">Tie every export invoice to its GSTR-1 Table 6A row and its ICEGATE shipping bill, see the exact mismatch holding up each IGST refund, and follow each RFD-01 claim to the money.</p>
+    <div class="who">
+      <span class="pill">Exporters claiming IGST or ITC refunds</span>
+      <span class="pill reg">IGST Act s.16 · CGST rules 89, 96 · GSTR-1 Table 6A · RFD-01</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <section class="panel">
+    <div class="result-primary" id="summary"></div>
+  </section>
+
+  <section class="panel">
+    <h2>1 · Load the three sources</h2>
+    <p class="hint">Paste CSV (or choose a file) from each place the invoice is recorded. Column names are matched loosely — the headings of the GSTR-1 offline tool, an ICEGATE download or your own register all work. One bad line refuses the whole file and names the line. Nothing is uploaded anywhere.</p>
+    <div class="sources" id="sources"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · GSTR-3B against Table 6A</h2>
+    <p class="hint">For each month, enter the IGST in GSTR-3B Table 3.1(b) (zero-rated supplies). If it is less than the IGST on export invoices in Table 6A, the month's IGST refunds do not move.</p>
+    <div class="tablewrap"><table class="board" id="periods"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Reconciliation</h2>
+    <div class="toolbar">
+      <label for="filter">Show</label>
+      <select id="filter">
+        <option value="">All invoices</option>
+        <option value="BLOCKED">Blocked</option>
+        <option value="CHECK">Ready, with warnings</option>
+        <option value="READY">Ready</option>
+      </select>
+      <span class="sp"></span>
+      <a class="btn ghost" id="csv-link" href="/api/reconciliation.csv">Download CSV</a>
+    </div>
+    <div class="tablewrap"><table class="board" id="cases"></table></div>
+    <div id="case-panel" class="card-ish" hidden></div>
+  </section>
+
+  <section class="panel">
+    <h2>4 · RFD-01 claims</h2>
+    <p class="hint">A claim for refund of accumulated ITC on exports under LUT (rule 89). The export invoices of the claim's months are pulled in from the reconciliation, the claim is checked against the rule 89(4) formula, and each step you record from the portal sets the next due date.</p>
+    <div class="tablewrap"><table class="board" id="claims"></table></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="new-claim">New claim</button></div>
+
+    <form id="claim-form" class="card-ish grid3" hidden>
+      <h3 class="span" id="claim-form-title">New claim</h3>
+      <div class="field"><label for="c-label">Name</label><input type="text" id="c-label" name="label" placeholder="October 2026 LUT exports"></div>
+      <div class="field"><label for="c-category">Category</label>
+        <select id="c-category" name="category">
+          <option value="GOODS">Export of goods under LUT (accumulated ITC)</option>
+          <option value="SERVICES">Export of services under LUT (accumulated ITC)</option>
+        </select></div>
+      <div class="field"><label for="c-relevantDate">Relevant date <span class="hint">blank = earliest EGM / SB date of its invoices</span></label><input type="date" id="c-relevantDate" name="relevantDate"></div>
+      <div class="field"><label for="c-from">From month</label><input type="month" id="c-from" name="from" placeholder="YYYY-MM" required></div>
+      <div class="field"><label for="c-to">To month</label><input type="month" id="c-to" name="to" placeholder="YYYY-MM"></div>
+      <div class="field"><label for="c-claimed">Amount claimed (₹)</label><input type="text" inputmode="decimal" id="c-claimed" name="claimed" required></div>
+      <div class="field"><label for="c-netItc">Net ITC (₹) <span class="hint">as rule 89(4) defines it</span></label><input type="text" inputmode="decimal" id="c-netItc" name="netItc"></div>
+      <div class="field"><label for="c-adjustedTurnover">Adjusted total turnover (₹)</label><input type="text" inputmode="decimal" id="c-adjustedTurnover" name="adjustedTurnover"></div>
+      <div class="field"><label for="c-goodsTurnover">Zero-rated goods turnover (₹) <span class="hint">blank = sum of the invoices</span></label><input type="text" inputmode="decimal" id="c-goodsTurnover" name="goodsTurnover"></div>
+      <div class="field"><label for="c-servicesTurnover">Zero-rated services turnover (₹)</label><input type="text" inputmode="decimal" id="c-servicesTurnover" name="servicesTurnover"></div>
+      <div class="btnrow span">
+        <button class="btn primary" type="submit">Save claim</button>
+        <button class="btn ghost" type="button" id="claim-cancel">Cancel</button>
+      </div>
+    </form>
+
+    <div id="claim-panel" class="card-ish" hidden></div>
+  </section>
+
+  <section class="panel">
+    <h2>Settings</h2>
+    <p class="hint">Time limits, the provisional share and the interest rate come from the CGST Act and Rules as this tool was written. <strong>Check current rules</strong> — notifications change them — and edit here if they differ.</p>
+    <form id="settings-form" class="grid3">
+      <div class="field"><label for="s-gstin">Your GSTIN <span class="hint">checked against each shipping bill</span></label><input type="text" id="s-gstin" name="gstin" maxlength="15"></div>
+      <div class="field"><label for="s-valueTolerance">Value tolerance (₹)</label><input type="text" inputmode="decimal" id="s-valueTolerance" name="valueTolerance"></div>
+      <div class="field"><label for="s-igstTolerance">IGST tolerance (₹)</label><input type="text" inputmode="decimal" id="s-igstTolerance" name="igstTolerance"></div>
+      <div class="field"><label for="s-limitationYears">Years to file <span class="hint">s.54(1)</span></label><input type="number" min="1" id="s-limitationYears" name="limitationYears"></div>
+      <div class="field"><label for="s-ackDays">Days to acknowledge <span class="hint">rule 90</span></label><input type="number" min="1" id="s-ackDays" name="ackDays"></div>
+      <div class="field"><label for="s-provisionalDays">Days to provisional order <span class="hint">rule 91</span></label><input type="number" min="1" id="s-provisionalDays" name="provisionalDays"></div>
+      <div class="field"><label for="s-provisionalPercent">Provisional share (%) <span class="hint">s.54(6)</span></label><input type="number" min="0" max="100" id="s-provisionalPercent" name="provisionalPercent"></div>
+      <div class="field"><label for="s-finalDays">Days to final order <span class="hint">s.54(7)</span></label><input type="number" min="1" id="s-finalDays" name="finalDays"></div>
+      <div class="field"><label for="s-interestPercent">Interest on late refund (% a year) <span class="hint">s.56</span></label><input type="text" inputmode="decimal" id="s-interestPercent" name="interestPercent"></div>
+      <div class="btnrow span"><button class="btn ghost" type="submit">Save settings</button></div>
+    </form>
+  </section>
+
+  <div class="note">
+    <p>A reconciliation and follow-up aid, not tax advice. It compares what you load; it does not log in to the GST portal or ICEGATE and files nothing. Rates, time limits and form behaviour change by notification — check current rules, and take a professional's advice before acting on a large refund.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>Nothing leaves this machine</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
