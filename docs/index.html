@@ -52,7 +52,7 @@
     <p>Exporters of goods — and their accountants — who export on payment of IGST and wait for the refund through the shipping bill, or export under LUT and claim the accumulated input tax credit in RFD-01. Useful for anyone who has received an ICEGATE response saying the invoice or shipping bill "does not match" and needs to find which of fifty invoices it means.</p>
 
     <h2>The rules it implements</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
     <table class="breakdown">
       <tr><td><strong>Rule</strong></td><td><strong>What the tool does with it</strong></td></tr>
       <tr><td>IGST Act 2017, section 16 (zero-rated supply)</td><td>The two routes: export on payment of IGST and claim it back, or export under bond / LUT and claim unutilised ITC. Shown as WPAY / WOPAY.</td></tr>
@@ -70,7 +70,7 @@
 
     <h2>Worked example</h2>
     <p>The samples bundled with the tool are seven export invoices from October 2026: four with IGST paid, three under LUT. GSTR-3B Table 3.1(b) shows ₹4,41,900.00 of IGST, exactly the Table 6A total.</p>
-    <pre>Blocked invoices 4 · IGST held up ₹2,61,900.00 · IGST clear to flow ₹1,80,000.00
+    <pre tabindex="0">Blocked invoices 4 · IGST held up ₹2,61,900.00 · IGST clear to flow ₹1,80,000.00
 
 EXP/101/26-27  WPAY   Ready
 EXP/102/26-27  WPAY   BLOCKER invoice number differs: Table 6A has 'EXP/102/26-27',
@@ -86,7 +86,7 @@ EXP/107/26-27  WOPAY  warning invoice value differs: ₹5,40,000.00 vs ₹5,52,3
 
     <h2>Install &amp; run</h2>
     <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
-    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gst-export-refund-reconciler-6a-rfd
+    <pre tabindex="0">git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gst-export-refund-reconciler-6a-rfd
 cd gst-export-refund-reconciler-6a-rfd
 mvn -q package
 java -jar target/gst-export-refund-reconciler-6a-rfd.jar

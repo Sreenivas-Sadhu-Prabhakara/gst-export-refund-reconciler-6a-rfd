@@ -52,7 +52,7 @@
   <section class="panel">
     <h2>2 · GSTR-3B against Table 6A</h2>
     <p class="hint">For each month, enter the IGST in GSTR-3B Table 3.1(b) (zero-rated supplies). If it is less than the IGST on export invoices in Table 6A, the month's IGST refunds do not move.</p>
-    <div class="tablewrap"><table class="board" id="periods"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board" id="periods"></table></div>
   </section>
 
   <section class="panel">
@@ -68,14 +68,14 @@
       <span class="sp"></span>
       <a class="btn ghost" id="csv-link" href="/api/reconciliation.csv">Download CSV</a>
     </div>
-    <div class="tablewrap"><table class="board" id="cases"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board" id="cases"></table></div>
     <div id="case-panel" class="card-ish" hidden></div>
   </section>
 
   <section class="panel">
     <h2>4 · RFD-01 claims</h2>
     <p class="hint">A claim for refund of accumulated ITC on exports under LUT (rule 89). The export invoices of the claim's months are pulled in from the reconciliation, the claim is checked against the rule 89(4) formula, and each step you record from the portal sets the next due date.</p>
-    <div class="tablewrap"><table class="board" id="claims"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board" id="claims"></table></div>
     <div class="btnrow"><button class="btn ghost" type="button" id="new-claim">New claim</button></div>
 
     <form id="claim-form" class="card-ish grid3" hidden>
