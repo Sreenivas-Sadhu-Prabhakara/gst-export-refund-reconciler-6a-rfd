@@ -1,1 +1,2 @@
 :root{--tool:#b45309}
+@media (max-width: 480px) { .topbar .wrap { gap: 8px; } }

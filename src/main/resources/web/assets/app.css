@@ -8,6 +8,8 @@
 .flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 16px 0;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
 .flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="warn"] { border-left: 3px solid var(--warn); }
+.flash p { margin: 0 0 10px; }
 .flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
 
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; align-items: end; }
@@ -17,9 +19,10 @@ input[type=date], input[type=month], textarea { font: inherit; padding: 9px 11px
   border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; }
 textarea { font-family: var(--mono); font-size: .78rem; min-height: 120px; resize: vertical; }
 input:focus, textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; }
-@media (max-width: 720px) { .grid3, .sources { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .grid3 { grid-template-columns: 1fr; } }
 
 .sources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 720px) { .sources { grid-template-columns: minmax(0, 1fr); } }
 .source { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; }
 .source h3 { font-size: .95rem; margin: 0 0 4px; }
 .source .count { font-size: .8rem; color: var(--ink-3); margin: 0 0 8px; }

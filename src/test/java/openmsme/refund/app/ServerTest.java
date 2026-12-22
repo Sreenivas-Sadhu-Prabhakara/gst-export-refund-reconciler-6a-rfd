@@ -103,9 +103,15 @@ class ServerTest {
                 "reference", "AA2911260012345"));
         assertEquals(200, filed.statusCode(), filed.body());
         Map<String, Object> claim = (Map<String, Object>) ((List<?>) Json.parseObject(filed.body()).get("claims")).get(0);
-        assertEquals("Filed, awaiting acknowledgement", claim.get("status"));
+        assertEquals("Deemed acknowledged, look for RFD-02", claim.get("status"), "36 days without an answer");
+        assertEquals("2026-11-12", claim.get("ackDue"));
+        assertEquals("2026-11-17", claim.get("provisionalDue"));
         assertEquals("₹90,000.00", claim.get("maxRefund"));
         assertEquals("2027-01-01", claim.get("finalDue"));
+
+        Map<String, Object> limits = Json.parseObject(call("POST", "/api/limits", "").body());
+        assertEquals("", limits.get("limitsNotice"));
+        assertEquals("10", String.valueOf(((Map<String, Object>) limits.get("settings")).get("ackDaysNow")));
 
         HttpResponse<String> early = call("POST", "/api/event?claim=C1", Map.of("kind", "ACKNOWLEDGED", "date", "2026-10-01"));
         assertEquals(400, early.statusCode());

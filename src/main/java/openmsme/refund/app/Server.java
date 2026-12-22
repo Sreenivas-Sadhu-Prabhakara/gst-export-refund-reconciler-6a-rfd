@@ -127,6 +127,10 @@ final class Server {
                 store.update(book -> book.setSettings(Codec.settingsForm(b)));
                 sendJson(ex, 200, state());
             }
+            case "POST /api/limits" -> {
+                store.update(book -> book.useStandardLimits());
+                sendJson(ex, 200, state());
+            }
             case "POST /api/import" -> {
                 Map<String, Object> b = body(ex);
                 Source source = Source.parse(Codec.str(b, "source"));
@@ -197,6 +201,7 @@ final class Server {
             s.put("igstTolerance", Money.plain(book.settings().igstTolerance()));
             s.put("interestPercent", java.math.BigDecimal.valueOf(book.settings().interestBasisPoints(), 2).toPlainString());
             m.put("settings", s);
+            m.put("limitsNotice", book.limitsNotice(today));
             Map<String, Object> counts = new LinkedHashMap<>();
             for (Source src : Source.values()) {
                 counts.put(src.name(), book.docs().stream().filter(d -> d.source() == src).count());

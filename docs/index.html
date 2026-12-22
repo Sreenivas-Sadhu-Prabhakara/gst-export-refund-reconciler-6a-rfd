@@ -62,11 +62,12 @@
       <tr><td>CGST Rules, rule 46(b)</td><td>Invoice serial number of at most sixteen characters (letters, digits, <code>-</code> and <code>/</code>). Warned on, because a number the shipping bill cannot carry will never match.</td></tr>
       <tr><td>CGST Rules, rule 89 and 89(4); form RFD-01</td><td>Refund of ITC on zero-rated supplies without payment of tax: (zero-rated turnover of goods + services) × Net ITC ÷ adjusted total turnover, rounded down to the paisa. A claim above it is a blocker.</td></tr>
       <tr><td>CGST Act, section 54(1)</td><td>Time limit to file from the relevant date — 2 years by default, editable. For goods by sea or air the relevant date is when the vessel or aircraft left India; the tool takes the EGM date (else the shipping-bill date) unless you enter it.</td></tr>
-      <tr><td>CGST Rules, rules 90–92; s.54(6), s.54(7)</td><td>Acknowledgement (RFD-02) or deficiency memo (RFD-03) within 15 days, provisional order (RFD-04) of 90% within 7 days of acknowledgement, final order (RFD-06) within 60 days. All editable.</td></tr>
+      <tr><td>CGST Rules, rules 90–92; s.54(6), s.54(7)</td><td>For claims filed from 1 November 2026: acknowledgement (RFD-02) or deficiency memo (RFD-03) within 10 days, after which the claim is deemed acknowledged; provisional order (RFD-04) of 90% within 3 working days of the acknowledgement, made by the portal after a risk check. For claims filed before that date: 15 days, then 7 days. Final order (RFD-06) within 60 days in both cases. All editable. Source: <a href="https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf">Notification 05/2026-Central Tax</a>, 26 October 2026, paras 20 and 21.</td></tr>
+      <tr><td>CGST Rules, rule 89(4)(C); form RFD-01</td><td>From 1 November 2026 the actual export value counts as goods turnover; the cap of 1.5 times the domestic value ended (para 19 of the same notification). The form itself was replaced on 1 December 2026 (para 58). For exports under LUT it wants Statement 3, Statement 3A and Annexure 3, invoice by invoice. The tool does not produce the form.</td></tr>
       <tr><td>CGST Act, section 56</td><td>Interest on a refund not paid within 60 days, at 6% a year by default (editable), from the day after the 60 days to the date of payment.</td></tr>
     </table>
     </div>
-    <p>Every number in the last four rows is a setting labelled <em>check current rules</em>: notifications change them. The tool does not cite ICEGATE response codes; it says in words which field differs.</p>
+    <p>The time limits, the provisional share and the interest rate are settings marked <em>check current rules</em>: notifications change them. The tool does not cite ICEGATE response codes; it says in words which field differs.</p>
 
     <h2>Worked example</h2>
     <p>The samples bundled with the tool are seven export invoices from October 2026: four with IGST paid, three under LUT. GSTR-3B Table 3.1(b) shows ₹4,41,900.00 of IGST, exactly the Table 6A total.</p>
@@ -82,7 +83,7 @@ EXP/104/26-27  WPAY   BLOCKER no export general manifest for INNSA1/4513377.
 EXP/105/26-27  WOPAY  Ready
 EXP/106/26-27  WOPAY  BLOCKER not reported in GSTR-1 Table 6A.
 EXP/107/26-27  WOPAY  warning invoice value differs: ₹5,40,000.00 vs ₹5,52,300.00</pre>
-    <p>The RFD-01 claim for October picks up the three LUT invoices: zero-rated goods turnover ₹15,00,000.00. With Net ITC ₹2,40,000.00 and adjusted total turnover ₹40,00,000.00 the rule 89(4) ceiling is ₹15,00,000 × 2,40,000 ÷ 40,00,000 = <strong>₹90,000.00</strong>. The relevant date is the earliest EGM date, 20 October 2026, so the last date to file is 20 October 2028. Filed on 2 November, the acknowledgement is due by 17 November and the final order by 1 January 2027; a ₹7,000.00 balance paid on 15 March 2027 is 73 days late and earns ₹84.00 interest at 6%.</p>
+    <p>The RFD-01 claim for October picks up the three LUT invoices: zero-rated goods turnover ₹15,00,000.00. With Net ITC ₹2,40,000.00 and adjusted total turnover ₹40,00,000.00 the rule 89(4) ceiling is ₹15,00,000 × 2,40,000 ÷ 40,00,000 = <strong>₹90,000.00</strong>. The relevant date is the earliest EGM date, 20 October 2026, so the last date to file is 20 October 2028. Filed on 2 November, the acknowledgement is due by 12 November. With no answer by then the claim is deemed acknowledged, and the provisional order is due by 17 November, three working days later. The final order is due by 1 January 2027; a ₹7,000.00 balance paid on 15 March 2027 is 73 days late and earns ₹84.00 interest at 6%.</p>
 
     <h2>Install &amp; run</h2>
     <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
@@ -103,7 +104,7 @@ mvn -q test</pre>
 
     <h2>Scope and accuracy</h2>
     <div class="note">
-      <p>A reconciliation and follow-up aid, not tax advice and not a filing tool. It compares what you load; it cannot see what ICEGATE or GSTN actually hold. It does not file GSTR-1 amendments, RFD-01 or anything else, and does not read ICEGATE response codes. It does not cover SEZ supplies, deemed exports, refunds of export duty or drawback, inverted-duty refunds, the 1.5 × domestic-value cap on zero-rated turnover in rule 89(4), or appeals. Interest is simple interest at the rate you set on amounts paid after the final-order due date; interest at other rates (for example after an appeal) is not modelled.</p>
+      <p>A reconciliation and follow-up aid, not tax advice and not a filing tool. It compares what you load; it cannot see what ICEGATE or GSTN actually hold. It does not file GSTR-1 amendments, RFD-01 or anything else, and does not read ICEGATE response codes. It does not cover SEZ supplies, deemed exports, refunds of export duty or drawback, inverted-duty refunds, or appeals. For months before November 2026 it is not settled whether the 1.5 times cap on goods turnover still binds; the tool warns, and shows the ceiling both ways if you enter a capped figure. Interest is simple interest at the rate you set on amounts paid after the final-order due date; interest at other rates (for example after an appeal) is not modelled.</p>
       <p>Time limits, the provisional share and the interest rate are defaults as this tool was written — check current rules and change them in Settings if they differ.</p>
     </div>
 

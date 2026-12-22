@@ -103,6 +103,8 @@
 
   function draw() {
     byId("data-file").textContent = state.dataFile;
+    byId("limits-text").textContent = state.limitsNotice;
+    byId("limits-notice").hidden = !state.limitsNotice;
     drawSummary();
     drawSources();
     drawPeriods();
@@ -294,7 +296,7 @@
     if (!c.filedOn) return c.lastDateToFile ? "file by " + c.lastDateToFile : "";
     if (c.status.indexOf("awaiting acknowledgement") >= 0) return "ack by " + c.ackDue;
     if (c.status.indexOf("Sanctioned") === 0 || c.status === "Rejected") return "";
-    if (c.provisionalDue && c.status.indexOf("Acknowledged") === 0) return "provisional by " + c.provisionalDue;
+    if (c.provisionalDue && /^(Acknowledged|Deemed)/.test(c.status)) return "provisional by " + c.provisionalDue;
     return "final order by " + c.finalDue;
   }
 
@@ -432,6 +434,9 @@
       if (!editingClaim) openClaim = s.claims[s.claims.length - 1].id;
       apply(s, "Claim saved.");
     }).catch(fail);
+  });
+  byId("use-limits").addEventListener("click", function () {
+    api("POST", "/api/limits").then(function (s) { apply(s, "Time limits set to those in the rules."); }).catch(fail);
   });
   byId("settings-form").addEventListener("submit", function (e) {
     e.preventDefault();

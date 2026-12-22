@@ -1,6 +1,7 @@
 package openmsme.refund.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,16 +76,17 @@ class ClaimTrackerTest {
     void tracksDueDatesThroughToLatePaymentAndInterest() {
         Claim c = october(Money.parse("90,000"))
                 .add(ev(ClaimEvent.Kind.FILED, "2026-11-02", "0"), TODAY);
-        ClaimTracker.View filed = view(c, TODAY);
+        ClaimTracker.View filed = view(c, LocalDate.of(2026, 11, 12));
         assertEquals("Filed, awaiting acknowledgement", filed.status());
-        assertEquals(LocalDate.of(2026, 11, 17), filed.ackDue());
+        assertEquals(LocalDate.of(2026, 11, 12), filed.ackDue());
+        assertNull(filed.provisionalDue());
         assertEquals(LocalDate.of(2027, 1, 1), filed.finalDue());
         assertEquals(Money.parse("81,000"), filed.provisionalExpected());
-        assertTrue(filed.findings().stream().anyMatch(f -> f.code().equals("ACK_OVERDUE")));
+        assertFalse(codes(filed).contains("DEEMED_ACK"), "the tenth day is still in time");
 
         c = c.add(ev(ClaimEvent.Kind.ACKNOWLEDGED, "2026-11-12", "0"), TODAY);
         ClaimTracker.View acked = view(c, TODAY);
-        assertEquals(LocalDate.of(2026, 11, 19), acked.provisionalDue());
+        assertEquals(LocalDate.of(2026, 11, 17), acked.provisionalDue(), "three working days after Thursday the 12th");
         assertTrue(acked.findings().stream().anyMatch(f -> f.code().equals("PROVISIONAL_OVERDUE")));
 
         LocalDate later = LocalDate.of(2027, 6, 1);
@@ -108,6 +110,76 @@ class ClaimTrackerTest {
         assertEquals(0, done.outstanding());
         assertEquals(Money.parse("84"), done.interestOnLatePayments());
         assertEquals(0, done.interestAccruing());
+    }
+
+    private static List<String> codes(ClaimTracker.View v) {
+        return v.findings().stream().map(Finding::code).toList();
+    }
+
+    private static ClaimTracker.View filedOn(String date, LocalDate today) {
+        return view(october(Money.parse("90,000")).add(ev(ClaimEvent.Kind.FILED, date, "0"), today), today);
+    }
+
+    @Test
+    void theDateOfFilingPicksTheTimeLimits() {
+        // last day of the old rule: 15 days, then 7 calendar days
+        ClaimTracker.View old = filedOn("2026-10-31", LocalDate.of(2026, 11, 16));
+        assertEquals(LocalDate.of(2026, 11, 15), old.ackDue());
+        assertEquals("Filed, awaiting acknowledgement", old.status());
+        assertNull(old.provisionalDue());
+        assertTrue(codes(old).containsAll(List.of("ACK_OVERDUE", "OLD_LIMITS")), codes(old).toString());
+        assertFalse(codes(old).contains("DEEMED_ACK"));
+        // first day of the new one: 10 days, then deemed acknowledged and 3 working days
+        ClaimTracker.View now = filedOn("2026-11-01", LocalDate.of(2026, 11, 12));
+        assertEquals(LocalDate.of(2026, 11, 11), now.ackDue());
+        assertEquals("Deemed acknowledged, look for RFD-02", now.status());
+        assertEquals(LocalDate.of(2026, 11, 16), now.provisionalDue(), "Thursday, Friday, Monday");
+        assertTrue(codes(now).contains("DEEMED_ACK"));
+        assertFalse(codes(now).contains("ACK_OVERDUE") || codes(now).contains("OLD_LIMITS") || codes(now).contains("PROVISIONAL_OVERDUE"));
+        assertTrue(codes(filedOn("2026-11-01", LocalDate.of(2026, 11, 17))).contains("PROVISIONAL_OVERDUE"));
+        // the 60 days to the final order did not change
+        assertEquals(LocalDate.of(2026, 12, 30), old.finalDue());
+        assertEquals(LocalDate.of(2026, 12, 31), now.finalDue());
+    }
+
+    @Test
+    void anOldClaimKeepsSevenCalendarDaysForTheProvisionalOrder() {
+        Claim c = october(Money.parse("90,000")).add(ev(ClaimEvent.Kind.FILED, "2026-10-30", "0"), TODAY)
+                .add(ev(ClaimEvent.Kind.ACKNOWLEDGED, "2026-11-05", "0"), TODAY);
+        assertEquals(LocalDate.of(2026, 11, 12), view(c, TODAY).provisionalDue());
+        assertFalse(codes(view(october(1).add(ev(ClaimEvent.Kind.FILED, "2026-10-30", "0"), TODAY), LocalDate.of(2026, 10, 31))).contains("OLD_LIMITS"),
+                "nothing to say before the change");
+    }
+
+    @Test
+    void workingDaysSkipTheWeekend() {
+        LocalDate friday = LocalDate.of(2026, 11, 13);
+        assertEquals(LocalDate.of(2026, 11, 18), RefundRules.plusWorkingDays(friday, 3));
+        assertEquals(LocalDate.of(2026, 11, 18), RefundRules.plusWorkingDays(friday.plusDays(1), 3));
+        assertEquals(LocalDate.of(2026, 11, 18), RefundRules.plusWorkingDays(friday.plusDays(2), 3));
+        assertEquals(LocalDate.of(2026, 11, 19), RefundRules.plusWorkingDays(friday.plusDays(3), 3));
+    }
+
+    @Test
+    void theTurnoverCapIsUnsettledBeforeNovemberAndGoneAfter() {
+        // October 2026: ₹15,00,000 on the invoices; a capped ₹12,00,000 was entered
+        Claim capped = new Claim("C1", "", Claim.Category.GOODS, "2026-10", "2026-10", null, Money.parse("12,00,000"), 0,
+                Money.parse("2,40,000"), Money.parse("40,00,000"), Money.parse("72,000"), List.of());
+        Finding both = view(capped, TODAY).findings().stream().filter(f -> f.code().equals("CAP_UNSETTLED")).findFirst().orElseThrow();
+        assertTrue(both.message().contains("₹72,000.00") && both.message().contains("₹90,000.00"), both.message());
+
+        List<ExportCase> november = Reconciler.run(DocImport.parse(Source.GSTR1,
+                "Invoice No,Invoice Date,Port Code,SB No,SB Date,IGST,Export Type,Taxable Value,Invoice Value\n"
+                        + "A/1,2026-11-03,INNSA1,1234567,2026-11-04,0,WOPAY,15_00_000,15_00_000\n".replace("_", "")), java.util.Map.of(),
+                Fixtures.settings()).cases();
+        assertEquals(Money.parse("15,00,000"), november.get(0).zeroRatedTurnover());
+        for (Long entered : new Long[] {null, Money.parse("12,00,000")}) {
+            Claim c = new Claim("C1", "", Claim.Category.GOODS, "2026-11", "2026-11", null, entered, 0,
+                    Money.parse("2,40,000"), Money.parse("40,00,000"), Money.parse("72,000"), List.of());
+            List<String> codes = codes(ClaimTracker.evaluate(c, november, Fixtures.settings(), TODAY));
+            assertEquals(entered != null, codes.contains("NO_CAP_NOW"));
+            assertFalse(codes.contains("CAP_UNSETTLED"));
+        }
     }
 
     @Test

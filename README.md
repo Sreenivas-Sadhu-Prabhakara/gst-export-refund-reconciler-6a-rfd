@@ -12,7 +12,7 @@ IGST and accumulated-ITC refunds on exports get stuck for months because GSTR-1 
 - **Ties each invoice together the way ICEGATE does** — Table 6A to shipping bill by port code + SB number, else by invoice number. A pair that only matches ignoring punctuation and leading zeros is tied *and* reported, because ICEGATE compares the text.
 - **Names every blocker and the fix**, with a side-by-side view of the three records: invoice number, invoice date, SB number, SB date, port, IGST on the shipping bill vs 6A, WPAY/WOPAY vs tax, missing EGM, wrong GSTIN on the SB, invoice missing from 6A or from ICEGATE, duplicates, value gaps, register vs return differences, rule 46(b) invoice-number shape.
 - **Checks GSTR-3B Table 3.1(b) against Table 6A** per month and blocks the month's IGST refunds when 3B is short.
-- **Tracks RFD-01 claims** for exports under LUT: pulls in the month's WOPAY invoices, checks the amount against the rule 89(4) formula, gives the last date to file, and as each portal step is recorded (RFD-02/03/04/08/09/06/05) the next due date, the outstanding amount and section 56 interest on late payment.
+- **Tracks RFD-01 claims** for exports under LUT: pulls in the month's WOPAY invoices, checks the amount against the rule 89(4) formula, gives the last date to file, and as each portal step is recorded (RFD-02/03/04/08/09/06/05) the next due date, the outstanding amount and section 56 interest on late payment. The date of filing picks the time limits, because they changed on 1 November 2026.
 - Exports the reconciliation as CSV for your CA.
 
 ## Who it's for
@@ -30,8 +30,16 @@ Exporters of goods claiming IGST refunds through the shipping bill or unutilised
 | CGST Rules, rule 46(b) | Invoice serial number up to 16 characters: letters, digits, `-`, `/` |
 | CGST Rules, rule 89 and 89(4); RFD-01 | Refund of ITC on zero-rated supply without payment: (goods + services zero-rated turnover) × Net ITC ÷ adjusted total turnover, rounded down to the paisa |
 | CGST Act, section 54(1) | Time limit from the relevant date — default 2 years, **editable, check current rules** |
-| CGST Rules, rules 90, 91, 92; CGST Act s.54(6), s.54(7) | Acknowledgement / deficiency 15 days, provisional 90% within 7 days of acknowledgement, final order 60 days — **editable, check current rules** |
+| CGST Rules, rules 90(2), 90(3), 90(3A) and 91(2), as amended by [Notification 05/2026-Central Tax](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf), 26 October 2026, paras 20 and 21 | **Claims filed from 1 November 2026**: acknowledgement (RFD-02) or deficiency memo (RFD-03) within 10 days of filing; with neither, the claim is deemed acknowledged. Provisional order (RFD-04) within 3 working days of the acknowledgement, made by the portal after a risk check — **editable, check current rules** |
+| The same rules before the amendment | **Claims filed up to 31 October 2026**: 15 days, then 7 calendar days — **editable** |
+| CGST Act s.54(6), s.54(7); CGST Rules, rule 92 | Provisional share 90%; final order (RFD-06) within 60 days of filing — **editable, check current rules** |
+| CGST Rules, rule 89(4)(C), as amended by the [same notification](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf), para 19(v)(b) | From 1 November 2026 goods turnover is the actual export value. The cap of 1.5 times the domestic value ended. For claims that cover earlier months the tool warns that it is not settled whether the cap still binds |
+| FORM GST RFD-01, replaced from 1 December 2026 by the [same notification](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf), para 58 | A note on what to prepare for an LUT claim: Statement 3, Statement 3A and Annexure 3. The tool does not produce the form |
 | CGST Act, section 56 | Interest on refund paid after 60 days — default 6% a year, **editable, check current rules** |
+
+The changed limits and dates sit in one file, `RefundRules.java`.
+
+**If you used this tool before 22 December 2026**, it showed 15 and 7 days for every claim. Your saved limits are kept for claims filed before 1 November 2026, and claims filed from that day now use 10 days and 3 working days. The tool names the claims whose dates moved. **Use the limits in the rules** sets all four figures to those above.
 
 ## Install and run
 
@@ -60,7 +68,10 @@ Layout: `src/main/java/openmsme/refund/domain` (pure rules, no I/O) · `src/main
 ## Scope and accuracy
 
 - A reconciliation and follow-up aid, **not tax advice** and not a filing tool. It compares what you load; it cannot see what GSTN or ICEGATE actually hold, files nothing and does not log in anywhere.
-- It does **not** read ICEGATE response codes — it says in words which field differs. It does not cover SEZ supplies, deemed exports, inverted-duty refunds, drawback/RoDTEP, the 1.5 × domestic-value cap on zero-rated goods turnover in rule 89(4) (enter the capped figure as the goods turnover override instead), or appeals.
+- It does **not** read ICEGATE response codes — it says in words which field differs. It does not cover SEZ supplies, deemed exports, inverted-duty refunds, drawback/RoDTEP, or appeals.
+- **Goods turnover**: do not enter a figure capped at 1.5 times the domestic value for exports from 1 November 2026. The tool does not know domestic prices, so for earlier months you work out the capped figure yourself. If you enter it, the tool shows the ceiling both ways.
+- **Claims pending on 1 November 2026**: the notification does not say which time limits apply to them. The tool goes by the date of filing and says so on the claim.
+- **Working days** are Monday to Friday. Public holidays are not known to the tool, so the provisional order can rightly come a day or more later than shown. For a deemed acknowledgement the three days are counted from the tenth day after filing.
 - Value differences within a tolerance (default ₹1) are treated as rounding; a value gap is a warning, not a blocker, because shipping bills use the customs exchange rate.
 - The relevant date defaults to the earliest EGM date (else SB date) of the claim's invoices — enter the real sailing/flight date if you know it. How a deficiency memo affects the time limit is not computed; the tool warns instead.
 - Section 56 interest is simple interest at the rate set, from the day after the final-order due date to payment, on each amount paid late; other interest rates are not modelled.

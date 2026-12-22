@@ -39,6 +39,11 @@
 
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
 
+  <div class="flash" id="limits-notice" data-level="warn" hidden>
+    <p id="limits-text"></p>
+    <button class="btn ghost" type="button" id="use-limits">Use the limits in the rules</button>
+  </div>
+
   <section class="panel">
     <div class="result-primary" id="summary"></div>
   </section>
@@ -75,6 +80,7 @@
   <section class="panel">
     <h2>4 · RFD-01 claims</h2>
     <p class="hint">A claim for refund of accumulated ITC on exports under LUT (rule 89). The export invoices of the claim's months are pulled in from the reconciliation, the claim is checked against the rule 89(4) formula, and each step you record from the portal sets the next due date.</p>
+    <p class="hint"><strong>FORM GST RFD-01 was replaced on 1 December 2026.</strong> For exports under LUT the new form wants Statement 3 (each export invoice, with shipping bill and EGM, as in Table 6A), Statement 3A (the rule 89(4) working) and Annexure 3 (each inward invoice behind the credit). Prepare them invoice by invoice in the format the portal gives. Claims filed up to 30 November 2026 used the old form. This tool does not produce the form.</p>
     <div tabindex="0" class="tablewrap"><table class="board" id="claims"></table></div>
     <div class="btnrow"><button class="btn ghost" type="button" id="new-claim">New claim</button></div>
 
@@ -92,7 +98,7 @@
       <div class="field"><label for="c-claimed">Amount claimed (₹)</label><input type="text" inputmode="decimal" id="c-claimed" name="claimed" required></div>
       <div class="field"><label for="c-netItc">Net ITC (₹) <span class="hint">as rule 89(4) defines it</span></label><input type="text" inputmode="decimal" id="c-netItc" name="netItc"></div>
       <div class="field"><label for="c-adjustedTurnover">Adjusted total turnover (₹)</label><input type="text" inputmode="decimal" id="c-adjustedTurnover" name="adjustedTurnover"></div>
-      <div class="field"><label for="c-goodsTurnover">Zero-rated goods turnover (₹) <span class="hint">blank = sum of the invoices</span></label><input type="text" inputmode="decimal" id="c-goodsTurnover" name="goodsTurnover"></div>
+      <div class="field"><label for="c-goodsTurnover">Zero-rated goods turnover (₹) <span class="hint">blank = sum of the invoices; no 1.5 times cap from 1 Nov 2026</span></label><input type="text" inputmode="decimal" id="c-goodsTurnover" name="goodsTurnover"></div>
       <div class="field"><label for="c-servicesTurnover">Zero-rated services turnover (₹)</label><input type="text" inputmode="decimal" id="c-servicesTurnover" name="servicesTurnover"></div>
       <div class="btnrow span">
         <button class="btn primary" type="submit">Save claim</button>
@@ -111,8 +117,10 @@
       <div class="field"><label for="s-valueTolerance">Value tolerance (₹)</label><input type="text" inputmode="decimal" id="s-valueTolerance" name="valueTolerance"></div>
       <div class="field"><label for="s-igstTolerance">IGST tolerance (₹)</label><input type="text" inputmode="decimal" id="s-igstTolerance" name="igstTolerance"></div>
       <div class="field"><label for="s-limitationYears">Years to file <span class="hint">s.54(1)</span></label><input type="number" min="1" id="s-limitationYears" name="limitationYears"></div>
-      <div class="field"><label for="s-ackDays">Days to acknowledge <span class="hint">rule 90</span></label><input type="number" min="1" id="s-ackDays" name="ackDays"></div>
-      <div class="field"><label for="s-provisionalDays">Days to provisional order <span class="hint">rule 91</span></label><input type="number" min="1" id="s-provisionalDays" name="provisionalDays"></div>
+      <div class="field"><label for="s-ackDaysNow">Days to acknowledge <span class="hint">rule 90, claims filed from 1 Nov 2026</span></label><input type="number" min="1" id="s-ackDaysNow" name="ackDaysNow"></div>
+      <div class="field"><label for="s-provisionalWorkingDays">Working days to provisional order <span class="hint">rule 91, claims filed from 1 Nov 2026</span></label><input type="number" min="1" id="s-provisionalWorkingDays" name="provisionalWorkingDays"></div>
+      <div class="field"><label for="s-ackDays">Days to acknowledge <span class="hint">rule 90, claims filed before 1 Nov 2026</span></label><input type="number" min="1" id="s-ackDays" name="ackDays"></div>
+      <div class="field"><label for="s-provisionalDays">Days to provisional order <span class="hint">rule 91, claims filed before 1 Nov 2026</span></label><input type="number" min="1" id="s-provisionalDays" name="provisionalDays"></div>
       <div class="field"><label for="s-provisionalPercent">Provisional share (%) <span class="hint">s.54(6)</span></label><input type="number" min="0" max="100" id="s-provisionalPercent" name="provisionalPercent"></div>
       <div class="field"><label for="s-finalDays">Days to final order <span class="hint">s.54(7)</span></label><input type="number" min="1" id="s-finalDays" name="finalDays"></div>
       <div class="field"><label for="s-interestPercent">Interest on late refund (% a year) <span class="hint">s.56</span></label><input type="text" inputmode="decimal" id="s-interestPercent" name="interestPercent"></div>

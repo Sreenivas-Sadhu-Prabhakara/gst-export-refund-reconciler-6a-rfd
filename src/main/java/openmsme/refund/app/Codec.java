@@ -19,6 +19,7 @@ import openmsme.refund.domain.Finding;
 import openmsme.refund.domain.Mode;
 import openmsme.refund.domain.Money;
 import openmsme.refund.domain.Reconciler;
+import openmsme.refund.domain.RefundRules;
 import openmsme.refund.domain.Settings;
 import openmsme.refund.domain.Source;
 
@@ -40,6 +41,7 @@ final class Codec {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("format", FORMAT);
         m.put("settings", settings(b.settings()));
+        m.put("limitsReviewed", b.limitsReviewed());
         m.put("nextDoc", b.nextDoc());
         m.put("nextClaim", b.nextClaim());
         List<Object> docs = new ArrayList<>();
@@ -80,6 +82,8 @@ final class Codec {
         Object s = m.get("settings");
         b.restore(s == null ? Settings.DEFAULTS : settings(asMap(s)), docs, threeB, claims,
                 integer(m, "nextDoc", docs.size() + 1), integer(m, "nextClaim", claims.size() + 1));
+        // Files from before 22 December 2026 have settings but no such key.
+        b.setLimitsReviewed(s == null || bool(m, "limitsReviewed"));
         return b;
     }
 
@@ -91,6 +95,8 @@ final class Codec {
         m.put("limitationYears", s.limitationYears());
         m.put("ackDays", s.ackDays());
         m.put("provisionalDays", s.provisionalDays());
+        m.put("ackDaysNow", s.ackDaysNow());
+        m.put("provisionalWorkingDays", s.provisionalWorkingDays());
         m.put("provisionalPercent", s.provisionalPercent());
         m.put("finalDays", s.finalDays());
         m.put("interestBasisPoints", s.interestBasisPoints());
@@ -102,6 +108,7 @@ final class Codec {
         return new Settings(str(m, "gstin"), longOr(m, "valueTolerance", d.valueTolerance()),
                 longOr(m, "igstTolerance", d.igstTolerance()), integer(m, "limitationYears", d.limitationYears()),
                 integer(m, "ackDays", d.ackDays()), integer(m, "provisionalDays", d.provisionalDays()),
+                integer(m, "ackDaysNow", d.ackDaysNow()), integer(m, "provisionalWorkingDays", d.provisionalWorkingDays()),
                 integer(m, "provisionalPercent", d.provisionalPercent()), integer(m, "finalDays", d.finalDays()),
                 integer(m, "interestBasisPoints", d.interestBasisPoints()));
     }
@@ -194,7 +201,9 @@ final class Codec {
 
     static Settings settingsForm(Map<String, Object> m) {
         return new Settings(str(m, "gstin"), Money.parse(str(m, "valueTolerance")), Money.parse(str(m, "igstTolerance")),
-                integer(m, "limitationYears", 2), integer(m, "ackDays", 15), integer(m, "provisionalDays", 7),
+                integer(m, "limitationYears", 2), integer(m, "ackDays", RefundRules.OLD_ACK_DAYS),
+                integer(m, "provisionalDays", RefundRules.OLD_PROVISIONAL_DAYS), integer(m, "ackDaysNow", RefundRules.ACK_DAYS),
+                integer(m, "provisionalWorkingDays", RefundRules.PROVISIONAL_WORKING_DAYS),
                 integer(m, "provisionalPercent", 90), integer(m, "finalDays", 60),
                 percentBps(str(m, "interestPercent")));
     }

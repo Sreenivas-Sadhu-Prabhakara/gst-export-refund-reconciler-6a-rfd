@@ -60,9 +60,9 @@ class BookTest {
 
     @Test
     void settingsAreValidated() {
-        assertThrows(IllegalArgumentException.class, () -> new Settings("29ABC", 0, 0, 2, 15, 7, 90, 60, 600));
-        assertThrows(IllegalArgumentException.class, () -> new Settings("", -1, 0, 2, 15, 7, 90, 60, 600));
-        assertThrows(IllegalArgumentException.class, () -> new Settings("", 0, 0, 2, 15, 7, 101, 60, 600));
-        assertEquals("29ABCDE1234F1Z5", new Settings("29abcde1234f1z5", 0, 0, 2, 15, 7, 90, 60, 600).gstin());
+        assertThrows(IllegalArgumentException.class, () -> new Settings("29ABC", 0, 0, 2, 15, 7, 10, 3, 90, 60, 600));
+        assertThrows(IllegalArgumentException.class, () -> new Settings("", -1, 0, 2, 15, 7, 10, 3, 90, 60, 600));
+        assertThrows(IllegalArgumentException.class, () -> new Settings("", 0, 0, 2, 15, 7, 10, 3, 101, 60, 600));
+        assertEquals("29ABCDE1234F1Z5", new Settings("29abcde1234f1z5", 0, 0, 2, 15, 7, 10, 3, 90, 60, 600).gstin());
     }
 }

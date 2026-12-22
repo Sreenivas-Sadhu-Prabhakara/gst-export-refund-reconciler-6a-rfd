@@ -39,7 +39,7 @@ final class Fixtures {
     static Settings settings() {
         Settings d = Settings.DEFAULTS;
         return new Settings(GSTIN, d.valueTolerance(), d.igstTolerance(), d.limitationYears(), d.ackDays(),
-                d.provisionalDays(), d.provisionalPercent(), d.finalDays(), d.interestBasisPoints());
+                d.provisionalDays(), d.ackDaysNow(), d.provisionalWorkingDays(), d.provisionalPercent(), d.finalDays(), d.interestBasisPoints());
     }
 
     static Reconciler.Result example() {

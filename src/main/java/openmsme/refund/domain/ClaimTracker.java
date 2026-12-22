@@ -28,8 +28,8 @@ public final class ClaimTracker {
      * @param lastDateToFile  relevant date + the limitation period
      * @param filedOn         the latest RFD-01 filing (a deficiency memo restarts it); null if not filed
      * @param arn             its ARN
-     * @param ackDue          acknowledgement or deficiency memo due by
-     * @param provisionalDue  provisional order due by (after acknowledgement)
+     * @param ackDue          acknowledgement or deficiency memo due by; from 1 November 2026 the claim is deemed acknowledged after it
+     * @param provisionalDue  provisional order due by (after acknowledgement, or after the deemed one)
      * @param finalDue        final order due by; interest runs after this date
      * @param provisionalExpected the provisional share of the amount claimed
      * @param sanctioned      amount in the final order (0 until then)
@@ -109,6 +109,11 @@ public final class ClaimTracker {
                     "Fix them first: the officer checks every invoice in the claim against the shipping bill."));
         }
 
+        boolean decidedAlready = c.events().stream().anyMatch(e -> e.kind() == ClaimEvent.Kind.SANCTIONED || e.kind() == ClaimEvent.Kind.REJECTED);
+        if (c.category() == Claim.Category.GOODS && !decidedAlready) {
+            turnoverCap(c, goods, invoices, max, f);
+        }
+
         LocalDate relevant = c.relevantDate();
         if (relevant == null) {
             relevant = invoices.stream().map(ExportCase::departure).filter(d -> d != null)
@@ -159,8 +164,13 @@ public final class ClaimTracker {
                     "The claim may be rejected as time-barred. Check current rules on how a deficiency memo affects the limit."));
         }
 
-        LocalDate ackDue = filedOn == null ? null : filedOn.plusDays(s.ackDays());
-        LocalDate provDue = ack == null ? null : ack.date().plusDays(s.provisionalDays());
+        boolean newLimits = filedOn != null && RefundRules.newLimits(filedOn);
+        LocalDate ackDue = filedOn == null ? null : filedOn.plusDays(newLimits ? s.ackDaysNow() : s.ackDays());
+        // Rule 90(3A): no answer in time counts as an acknowledgement, and starts the provisional clock.
+        boolean deemed = newLimits && last.kind() == ClaimEvent.Kind.FILED && today.isAfter(ackDue);
+        LocalDate ackDate = ack != null ? ack.date() : deemed ? ackDue : null;
+        LocalDate provDue = ackDate == null ? null
+                : newLimits ? RefundRules.plusWorkingDays(ackDate, s.provisionalWorkingDays()) : ackDate.plusDays(s.provisionalDays());
         LocalDate finalDue = filedOn == null ? null : filedOn.plusDays(s.finalDays());
         long provisionalExpected = BigInteger.valueOf(c.claimed()).multiply(BigInteger.valueOf(s.provisionalPercent()))
                 .divide(BigInteger.valueOf(100)).longValueExact();
@@ -183,15 +193,31 @@ public final class ClaimTracker {
         }
 
         if (last != null) {
+            if (filedOn.isBefore(RefundRules.CHANGED) && !today.isBefore(RefundRules.CHANGED)
+                    && (last.kind() == ClaimEvent.Kind.FILED || last.kind() == ClaimEvent.Kind.ACKNOWLEDGED && !provisional)) {
+                f.add(Finding.warning("OLD_LIMITS", "Filed before 1 November 2026, so the dates here use the old limits: " + s.ackDays()
+                        + " days to acknowledge, then " + s.provisionalDays() + " days to the provisional order.",
+                        "Notification 05/2026-CT does not say whether the new limits of " + s.ackDaysNow() + " days and " + s.provisionalWorkingDays()
+                                + " working days also cover claims already pending on that day. Ask the officer."));
+            }
             switch (last.kind()) {
                 case FILED -> {
-                    if (today.isAfter(ackDue)) {
+                    if (deemed) {
+                        f.add(Finding.warning("DEEMED_ACK", "No RFD-02 or RFD-03 recorded within " + s.ackDaysNow() + " days, by " + ackDue
+                                + ": the claim is deemed acknowledged.", "CGST Rules, rule 90(3A): look for the RFD-02 on the portal and record it here."
+                                        + " If you find a deficiency memo (RFD-03) instead, record that."));
+                        if (today.isAfter(provDue)) {
+                            f.add(noProvisional(provDue));
+                        }
+                    } else if (today.isAfter(ackDue)) {
                         f.add(Finding.warning("ACK_OVERDUE", "No acknowledgement (RFD-02) or deficiency memo (RFD-03) by "
                                 + ackDue + ".", "CGST Rules, rule 90: follow up with the jurisdictional officer."));
                     }
                 }
                 case ACKNOWLEDGED -> {
-                    if (!provisional && today.isAfter(provDue)) {
+                    if (!provisional && today.isAfter(provDue) && newLimits) {
+                        f.add(noProvisional(provDue));
+                    } else if (!provisional && today.isAfter(provDue)) {
                         f.add(Finding.warning("PROVISIONAL_OVERDUE", "No provisional refund order (RFD-04) by " + provDue + ".",
                                 "CGST Rules, rule 91 and CGST Act s.54(6): zero-rated claims get a provisional refund."
                                         + " Follow up."));
@@ -214,11 +240,41 @@ public final class ClaimTracker {
                     "An appeal is outside this tool. Check the order for the reasons and the appeal time limit."));
         }
 
-        String status = status(last, decided, rejected, outstanding, paid);
+        String status = deemed ? "Deemed acknowledged, look for RFD-02" : status(last, decided, rejected, outstanding, paid);
         f.sort(Comparator.comparing(Finding::severity));
         return new View(c, status, List.copyOf(invoices), blocked, goods, max, relevant, limit, filedOn,
                 lastFiled == null ? "" : lastFiled.reference(), ackDue, provDue, finalDue, provisionalExpected, sanctioned,
                 paid, outstanding, interestPaid, interestRunning, List.copyOf(f));
+    }
+
+    private static Finding noProvisional(LocalDate due) {
+        return Finding.warning("PROVISIONAL_OVERDUE", "No provisional refund order (RFD-04) by " + due + ".",
+                "CGST Rules, rule 91(2): the portal makes this order by itself after a risk check, so it does not come for every claim."
+                        + " Look on the portal. Without it, the final order date counts. The date does not allow for public holidays.");
+    }
+
+    /** Rule 89(4)(C) capped goods turnover at 1.5 times the domestic value until 31 October 2026. */
+    private static void turnoverCap(Claim c, long goods, List<ExportCase> invoices, Long max, List<Finding> f) {
+        long actual = invoices.stream().mapToLong(ExportCase::zeroRatedTurnover).sum();
+        boolean lower = c.goodsTurnover() != null && goods < actual;
+        if (c.from().compareTo(RefundRules.FIRST_UNCAPPED_PERIOD) >= 0) {
+            if (lower) {
+                f.add(Finding.warning("NO_CAP_NOW", "Goods turnover entered, ₹" + Money.format(goods) + ", is less than the ₹" + Money.format(actual)
+                        + " on the export invoices.", "If you entered a figure capped at 1.5 times the domestic value, clear it: that cap in rule 89(4)"
+                                + " ended on 1 November 2026 and the actual export value counts."));
+            }
+            return;
+        }
+        String both = "";
+        if (lower && max != null) {
+            long full = rule89Ceiling(actual, c.servicesTurnover(), c.netItc(), c.adjustedTurnover());
+            both = " Ceiling with your figure of ₹" + Money.format(goods) + ": ₹" + Money.format(max) + ". With the ₹" + Money.format(actual)
+                    + " on the invoices and the same adjusted total turnover: ₹" + Money.format(full) + ".";
+        }
+        f.add(Finding.warning("CAP_UNSETTLED", "This claim covers months before November 2026, when rule 89(4) capped goods turnover at"
+                + " 1.5 times the domestic value of like goods." + both,
+                "Notification 05/2026-CT removed the cap from 1 November 2026 without saying whether it still binds earlier months."
+                        + " If your export value is above 1.5 times the domestic value, work out both figures and take advice."));
     }
 
     private static String status(ClaimEvent last, boolean decided, boolean rejected, long outstanding, long paid) {

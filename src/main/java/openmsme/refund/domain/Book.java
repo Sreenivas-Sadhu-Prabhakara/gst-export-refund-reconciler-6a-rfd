@@ -20,6 +20,8 @@ public final class Book {
     private final List<Claim> claims = new ArrayList<>();
     private int nextDoc = 1;
     private int nextClaim = 1;
+    /** False when the settings were saved before the time limits of 1 November 2026 had fields of their own. */
+    private boolean limitsReviewed = true;
 
     public Settings settings() {
         return settings;
@@ -45,6 +47,42 @@ public final class Book {
         return nextClaim;
     }
 
+    public boolean limitsReviewed() {
+        return limitsReviewed;
+    }
+
+    public void setLimitsReviewed(boolean reviewed) {
+        limitsReviewed = reviewed;
+    }
+
+    /** Takes the limits of the rules in place of the saved ones, for claims filed before and from 1 November 2026. */
+    public void useStandardLimits() {
+        setSettings(settings.withStandardLimits());
+    }
+
+    /**
+     * What to tell someone whose saved limits predate the change of 1 November 2026: which figures are
+     * out of date, since when, and which claims now show other dates. Blank once they have looked.
+     */
+    public String limitsNotice(LocalDate today) {
+        if (limitsReviewed) {
+            return "";
+        }
+        boolean standard = settings.ackDays() == RefundRules.OLD_ACK_DAYS && settings.provisionalDays() == RefundRules.OLD_PROVISIONAL_DAYS;
+        StringBuilder b = new StringBuilder("Refund time limits changed on 1 November 2026. Your saved limits, " + settings.ackDays()
+                + " days to acknowledge and " + settings.provisionalDays() + " days to the provisional order, are out of date for claims filed from"
+                + " that day: those now use " + settings.ackDaysNow() + " days and " + settings.provisionalWorkingDays() + " working days."
+                + " Your saved limits are kept for claims filed before it"
+                + (standard ? "." : ", where the rule was " + RefundRules.OLD_ACK_DAYS + " and " + RefundRules.OLD_PROVISIONAL_DAYS + " days."));
+        for (ClaimTracker.View v : claimViews(reconcile(), today)) {
+            if (v.filedOn() != null && RefundRules.newLimits(v.filedOn())) {
+                b.append(" Claim ").append(v.claim().id()).append(", filed ").append(v.filedOn()).append(": acknowledgement due ")
+                        .append(v.ackDue()).append(", not ").append(v.filedOn().plusDays(settings.ackDays())).append(".");
+            }
+        }
+        return b.toString();
+    }
+
     /** Loads a saved book. */
     public void restore(Settings s, List<ExportDoc> d, Map<String, Long> b, List<Claim> c, int nd, int nc) {
         settings = s;
@@ -58,8 +96,10 @@ public final class Book {
         nextClaim = nc;
     }
 
+    /** Settings chosen by the user, who sees both sets of limits in the form. */
     public void setSettings(Settings s) {
         settings = s;
+        limitsReviewed = true;
     }
 
     /**
