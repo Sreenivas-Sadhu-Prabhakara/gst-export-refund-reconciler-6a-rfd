@@ -267,9 +267,12 @@ public final class ClaimTracker {
         }
         String both = "";
         if (lower && max != null) {
-            long full = rule89Ceiling(actual, c.servicesTurnover(), c.netItc(), c.adjustedTurnover());
+            // Circular 147/03/2021-GST: adjusted total turnover counted the same capped value, so uncapping raises it by as much.
+            long att = c.adjustedTurnover() + actual - goods;
+            long full = rule89Ceiling(actual, c.servicesTurnover(), c.netItc(), att);
             both = " Ceiling with your figure of ₹" + Money.format(goods) + ": ₹" + Money.format(max) + ". With the ₹" + Money.format(actual)
-                    + " on the invoices and the same adjusted total turnover: ₹" + Money.format(full) + ".";
+                    + " on the invoices, and adjusted total turnover raised by the same ₹" + Money.format(actual - goods) + " to ₹" + Money.format(att)
+                    + ": ₹" + Money.format(full) + ". Both take your adjusted total turnover to count the goods turnover you entered, as Circular 147/03/2021-GST asked.";
         }
         f.add(Finding.warning("CAP_UNSETTLED", "This claim covers months before November 2026, when rule 89(4) capped goods turnover at"
                 + " 1.5 times the domestic value of like goods." + both,

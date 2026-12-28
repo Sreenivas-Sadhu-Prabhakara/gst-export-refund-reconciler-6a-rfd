@@ -162,11 +162,18 @@ class ClaimTrackerTest {
 
     @Test
     void theTurnoverCapIsUnsettledBeforeNovemberAndGoneAfter() {
-        // October 2026: ₹15,00,000 on the invoices; a capped ₹12,00,000 was entered
+        // October 2026: ₹15,00,000 on the invoices; a capped ₹12,00,000 was entered, and ₹25,00,000 of domestic supplies.
+        // Adjusted total turnover counts the capped figure (Circular 147/03/2021-GST): 37,00,000. Uncapped it is 40,00,000.
         Claim capped = new Claim("C1", "", Claim.Category.GOODS, "2026-10", "2026-10", null, Money.parse("12,00,000"), 0,
-                Money.parse("2,40,000"), Money.parse("40,00,000"), Money.parse("72,000"), List.of());
+                Money.parse("2,40,000"), Money.parse("37,00,000"), Money.parse("77,837.83"), List.of());
         Finding both = view(capped, TODAY).findings().stream().filter(f -> f.code().equals("CAP_UNSETTLED")).findFirst().orElseThrow();
-        assertTrue(both.message().contains("₹72,000.00") && both.message().contains("₹90,000.00"), both.message());
+        // 12,00,000 × 2,40,000 ÷ 37,00,000 = 77,837.83; 15,00,000 × 2,40,000 ÷ 40,00,000 = 90,000.00 (not ÷ 37,00,000 = 97,297.29)
+        assertTrue(both.message().contains("₹77,837.83") && both.message().contains("₹40,00,000.00: ₹90,000.00"), both.message());
+        // an exporter with no domestic supplies: the uncapped ceiling is all the Net ITC, never more
+        Claim allExport = new Claim("C2", "", Claim.Category.GOODS, "2026-10", "2026-10", null, Money.parse("12,00,000"), 0,
+                Money.parse("2,40,000"), Money.parse("12,00,000"), Money.parse("2,40,000"), List.of());
+        String m = view(allExport, TODAY).findings().stream().filter(f -> f.code().equals("CAP_UNSETTLED")).findFirst().orElseThrow().message();
+        assertTrue(m.endsWith("₹15,00,000.00: ₹2,40,000.00. Both take your adjusted total turnover to count the goods turnover you entered, as Circular 147/03/2021-GST asked."), m);
 
         List<ExportCase> november = Reconciler.run(DocImport.parse(Source.GSTR1,
                 "Invoice No,Invoice Date,Port Code,SB No,SB Date,IGST,Export Type,Taxable Value,Invoice Value\n"

@@ -34,6 +34,7 @@ Exporters of goods claiming IGST refunds through the shipping bill or unutilised
 | The same rules before the amendment | **Claims filed up to 31 October 2026**: 15 days, then 7 calendar days — **editable** |
 | CGST Act s.54(6), s.54(7); CGST Rules, rule 92 | Provisional share 90%; final order (RFD-06) within 60 days of filing — **editable, check current rules** |
 | CGST Rules, rule 89(4)(C), as amended by the [same notification](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf), para 19(v)(b) | From 1 November 2026 goods turnover is the actual export value. The cap of 1.5 times the domestic value ended. For claims that cover earlier months the tool warns that it is not settled whether the cap still binds |
+| [CBIC Circular 147/03/2021-GST](https://gstcouncil.gov.in/sites/default/files/2024-06/circular_refund_147.pdf), 12 March 2021 | While the cap applied, adjusted total turnover counted the same capped export value. So when the tool shows the ceiling both ways, the uncapped one raises your adjusted total turnover by the amount the cap took off |
 | FORM GST RFD-01, replaced from 1 December 2026 by the [same notification](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf), para 58 | A note on what to prepare for an LUT claim: Statement 3, Statement 3A and Annexure 3. The tool does not produce the form |
 | CGST Act, section 56 | Interest on refund paid after 60 days — default 6% a year, **editable, check current rules** |
 
@@ -69,7 +70,7 @@ Layout: `src/main/java/openmsme/refund/domain` (pure rules, no I/O) · `src/main
 
 - A reconciliation and follow-up aid, **not tax advice** and not a filing tool. It compares what you load; it cannot see what GSTN or ICEGATE actually hold, files nothing and does not log in anywhere.
 - It does **not** read ICEGATE response codes — it says in words which field differs. It does not cover SEZ supplies, deemed exports, inverted-duty refunds, drawback/RoDTEP, or appeals.
-- **Goods turnover**: do not enter a figure capped at 1.5 times the domestic value for exports from 1 November 2026. The tool does not know domestic prices, so for earlier months you work out the capped figure yourself. If you enter it, the tool shows the ceiling both ways.
+- **Goods turnover**: do not enter a figure capped at 1.5 times the domestic value for exports from 1 November 2026. The tool does not know domestic prices, so for earlier months you work out the capped figure yourself. If you enter it, enter the adjusted total turnover that counts that capped figure, and the tool shows the ceiling both ways.
 - **Claims pending on 1 November 2026**: the notification does not say which time limits apply to them. The tool goes by the date of filing and says so on the claim.
 - **Working days** are Monday to Friday. Public holidays are not known to the tool, so the provisional order can rightly come a day or more later than shown. For a deemed acknowledgement the three days are counted from the tenth day after filing.
 - Value differences within a tolerance (default ₹1) are treated as rounding; a value gap is a warning, not a blocker, because shipping bills use the customs exchange rate.
